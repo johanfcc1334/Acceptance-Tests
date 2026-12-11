@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Echo-Huella Perú | Progreso y Metas</title>
+  <!-- Leaflet CSS (para el mapa interactivo tipo Google Maps) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Barra lateral izquierda (Verde, opción seleccionada en marrón) -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="32" cy="32" r="24" />
+            <path d="M20 26c4-6 12-10 18-6 5 3 4 10-1 13-6 4-12 2-11 9 1 5 7 7 13 4" />
+            <path d="M32 8c5 5 11 10 9 17" />
+          </svg>
+        </div>
+        <h1 class="brand-title">Echo-Huella Perú</h1>
+      </div>
+
+      <nav class="nav-menu" aria-label="Menú principal">
+        <a href="#" class="nav-item" data-section="inicio">Inicio</a>
+        <a href="#" class="nav-item" data-section="calculadora">Calculadora de Huella de carbono</a>
+        <a href="#" class="nav-item" data-section="mapa">Mapa Interactivo</a>
+        <a href="#" class="nav-item active" data-section="progreso">Progreso y metas</a>
+        <a href="#" class="nav-item" data-section="resultados">Resultados anteriores</a>
+      </nav>
+    </aside>
+
+    <!-- Contenedor principal (Fondo gris casi blanco) -->
+    <main class="main-wrapper">
+      <!-- VISTA: PROGRESO Y METAS -->
+      <section id="view-progreso" class="view-section main-content active" aria-label="Progreso y metas">
+        <header class="top-header">
+          <div>
+            <h2>Progreso y metas</h2>
+            <p class="subtitle">Selecciona una meta por cumplir para visualizar tu avance porcentual</p>
+          </div>
+          <div class="goals-summary-pill">
+            <span id="summaryPendingCount">4 por cumplir</span>
+            <span class="dot-sep">•</span>
+            <span id="summaryCompletedCount">4 cumplidas</span>
+          </div>
+        </header>
+
+        <!-- Fila superior: Gráfico circular (izq.) y Metas por cumplir (der.) -->
+        <div class="goals-top-grid">
+          <!-- Parte superior izquierda: Gráfico circular de progreso en porcentaje -->
+          <article class="card goal-progress-card">
+            <div class="card-header">
+              <h3>Progreso de meta seleccionada</h3>
+              <span class="badge" id="selectedGoalCategory">Movilidad</span>
+            </div>
+
+            <div class="progress-ring-area">
+              <div class="radial-chart-box">
+                <svg class="radial-svg" viewBox="0 0 200 200" aria-label="Gráfico circular de progreso">
+                  <circle class="radial-track" cx="100" cy="100" r="78" pathLength="100" />
+                  <circle class="radial-fill" id="goalProgressCircle" cx="100" cy="100" r="78" pathLength="100" />
+                </svg>
+                <div class="radial-center-text">
+                  <span class="radial-percent" id="goalProgressPercent">0%</span>
+                  <small>Completado</small>
+                </div>
+              </div>
+
+              <div class="selected-goal-info">
+                <h4 id="selectedGoalTitle">Selecciona una meta</h4>
+                <p id="selectedGoalDesc" class="goal-detail-desc">Haz clic en cualquiera de las metas de la derecha.</p>
+
+                <div class="goal-metrics-row">
+                  <div class="metric-box">
+                    <span class="metric-label">Avance actual</span>
+                    <strong id="selectedGoalNumbers">0 / 0</strong>
+                  </div>
+                  <div class="metric-box">
+                    <span class="metric-label">Recompensa</span>
+                    <strong class="pts-highlight" id="selectedGoalReward">+0 PTS.</strong>
+                  </div>
+                </div>
+
+                <button type="button" id="addProgressBtn" class="btn-add-progress">
+                  + Registrar avance
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Parte superior derecha: Metas por cumplir -->
+          <article class="card pending-goals-card">
+            <div class="card-header">
+              <h3>Metas por cumplir</h3>
+              <span class="badge badge-brown">Activas</span>
+            </div>
+            <div id="pendingGoalsList" class="pending-goals-list">
+              <!-- Generado dinámicamente por JS -->
+            </div>
+          </article>
+        </div>
+
+        <!-- Parte inferior: Metas cumplidas -->
+        <section class="card completed-goals-card" aria-label="Metas cumplidas">
+          <div class="card-header">
+            <h3>Metas cumplidas</h3>
+            <span class="badge" id="completedTotalPointsBadge">+780 PTS. acumulados</span>
+          </div>
+          <div id="completedGoalsGrid" class="completed-goals-grid">
+            <!-- Generado dinámicamente por JS -->
+          </div>
+        </section>
+      </section>
+
+      <!-- VISTA: MAPA INTERACTIVO -->
+      <section id="view-mapa" class="view-section map-workspace" aria-label="Mapa Interactivo">
+        <div class="map-canvas-area">
+          <div class="map-floating-bar">
+            <form id="mapSearchForm" class="floating-search-box">
+              <span class="search-icon" aria-hidden="true">🔍</span>
+              <input
+                type="text"
+                id="mapSearchInput"
+                placeholder="Buscar lugar, estación o parque en Lima..."
+                autocomplete="off"
+                list="limaPlacesList"
+              />
+              <datalist id="limaPlacesList">
+                <option value="Parque Kennedy, Miraflores"></option>
+                <option value="Parque El Olivar, San Isidro"></option>
+                <option value="Estación La Cultura, Metro Línea 1"></option>
+                <option value="Plaza Mayor de Lima"></option>
+                <option value="Puente de los Suspiros, Barranco"></option>
+                <option value="Campo de Marte, Jesús María"></option>
+                <option value="Óvalo Gutiérrez, Miraflores"></option>
+                <option value="Circuito Mágico del Agua"></option>
+              </datalist>
+              <button type="submit" class="btn-search-go">Buscar</button>
+            </form>
+
+            <div class="map-quick-chips">
+              <button type="button" class="chip-btn active" data-layer="estandar">🗺️ Mapa</button>
+              <button type="button" class="chip-btn" data-layer="satelite">🛰️ Satélite</button>
+              <button type="button" class="chip-btn" id="centerLimaBtn">📍 Centrar Lima</button>
+            </div>
+          </div>
+
+          <div id="interactiveMap" class="leaflet-map"></div>
+
+          <div id="activeRouteHud" class="route-hud">
+            <div class="hud-badge" id="hudModeBadge">🚲 Eco-Ruta</div>
+            <div class="hud-details">
+              <strong id="hudRouteName">Ciclovía Av. Arequipa — Parque El Olivar</strong>
+              <span id="hudRouteMeta">7.4 km • 24 min • 0.0 kg CO₂e (Ahorras 1.4 kg CO₂)</span>
+            </div>
+            <button type="button" id="animateRouteBtn" class="hud-btn">Recorrer ruta</button>
+          </div>
+        </div>
+
+        <aside class="right-panel" aria-label="Rutas y búsquedas anteriores">
+          <div class="right-panel-header">
+            <h2>Rutas y Actividad</h2>
+            <p>Planifica traslados sostenibles y revisa tu historial</p>
+          </div>
+
+          <div class="route-planner-box">
+            <div class="planner-title">
+              <span>🧭 Trazar nueva ruta</span>
+            </div>
+            <form id="customRouteForm" class="planner-form">
+              <div class="input-pin-row">
+                <span class="pin origin-pin" title="Origen">●</span>
+                <select id="originSelect" aria-label="Punto de origen">
+                  <option value="kennedy">Parque Kennedy (Miraflores)</option>
+                  <option value="plaza">Plaza Mayor (Centro de Lima)</option>
+                  <option value="cultura">Estación La Cultura (San Borja)</option>
+                  <option value="marte">Campo de Marte (Jesús María)</option>
+                </select>
+              </div>
+              <div class="input-pin-row">
+                <span class="pin dest-pin" title="Destino">📍</span>
+                <select id="destSelect" aria-label="Punto de destino">
+                  <option value="olivar">Parque El Olivar (San Isidro)</option>
+                  <option value="barranco">Puente de los Suspiros (Barranco)</option>
+                  <option value="angamos">Estación Angamos (Surquillo)</option>
+                  <option value="kennedy">Parque Kennedy (Miraflores)</option>
+                </select>
+              </div>
+              <div class="mode-selector">
+                <label class="mode-option">
+                  <input type="radio" name="transportMode" value="bici" checked />
+                  <span>🚲 Bici</span>
+                </label>
+                <label class="mode-option">
+                  <input type="radio" name="transportMode" value="metro" />
+                  <span>🚇 Metro/Bus</span>
+                </label>
+                <label class="mode-option">
+                  <input type="radio" name="transportMode" value="auto" />
+                  <span>🚗 Auto</span>
+                </label>
+              </div>
+              <button type="submit" class="btn-trace-route">Mostrar ruta en el mapa</button>
+            </form>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-heading">
+              <h3>Rutas destacadas</h3>
+              <span class="count-pill" id="routesCountPill">3 rutas</span>
+            </div>
+            <div id="routesList" class="routes-list"></div>
+          </div>
+
+          <div class="panel-section history-section">
+            <div class="section-heading">
+              <h3>Búsquedas anteriores</h3>
+              <button type="button" id="clearHistoryBtn" class="btn-link-clear">Limpiar</button>
+            </div>
+            <ul id="searchHistoryList" class="history-list"></ul>
+          </div>
+        </aside>
+      </section>
+
+      <!-- VISTA: RESULTADOS ANTERIORES -->
+      <section id="view-resultados" class="view-section main-content" aria-label="Resultados anteriores">
+        <header class="top-header">
+          <div>
+            <h2>Resultados de tu cálculo</h2>
+            <p class="subtitle">Resumen detallado tras finalizar el cuestionario de huella de carbono</p>
+          </div>
+
+          <div class="record-controls">
+            <label for="recordSelect" class="sr-only">Seleccionar registro</label>
+            <select id="recordSelect" class="record-select">
+              <option value="actual">Cálculo actual (Dic 2026)</option>
+              <option value="noviembre">Registro Noviembre 2026</option>
+              <option value="octubre">Registro Octubre 2026</option>
+            </select>
+            <button id="replayBtn" class="btn-replay" type="button">Repetir animación</button>
+          </div>
+        </header>
+
+        <section class="charts-grid" aria-label="Gráficos de huella de carbono">
+          <article class="card chart-card">
+            <div class="card-header">
+              <h3>Emisiones por categoría</h3>
+              <span class="badge">kg CO₂e</span>
+            </div>
+            <div class="bar-chart" id="barChart"></div>
+          </article>
+
+          <article class="card chart-card">
+            <div class="card-header">
+              <h3>Distribución porcentual</h3>
+              <span class="badge">Impacto total</span>
+            </div>
+            <div class="donut-wrapper">
+              <div class="donut-container">
+                <svg class="donut-svg" viewBox="0 0 180 180" aria-label="Gráfico circular de impacto">
+                  <circle class="donut-track" cx="90" cy="90" r="64" pathLength="100" />
+                  <circle class="donut-segment seg-1" cx="90" cy="90" r="64" pathLength="100" />
+                  <circle class="donut-segment seg-2" cx="90" cy="90" r="64" pathLength="100" />
+                  <circle class="donut-segment seg-3" cx="90" cy="90" r="64" pathLength="100" />
+                </svg>
+                <div class="donut-center">
+                  <span class="donut-total" id="donutTotalKg">0</span>
+                  <small>kg CO₂e</small>
+                </div>
+              </div>
+              <ul class="donut-legend" id="donutLegend"></ul>
+            </div>
+          </article>
+        </section>
+
+        <section class="card table-card" aria-label="Tabla de desglose">
+          <div class="card-header">
+            <h3>Desglose del cálculo e historial reciente</h3>
+            <span class="badge" id="statusBadge">Nivel Moderado</span>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Categoría</th>
+                  <th>Actividad principal</th>
+                  <th>Emisión (kg CO₂e)</th>
+                  <th>Participación</th>
+                  <th>Puntos</th>
+                </tr>
+              </thead>
+              <tbody id="resultsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <footer class="score-footer">
+          <h2 class="score-title">TU HUELLA DE CARBONO</h2>
+          <div class="score-emblem" aria-hidden="true">
+            <svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="40" cy="40" r="28" />
+              <path d="M26 32c5-8 16-12 23-7 6 4 4 12-2 16-7 5-15 3-13 12 2 6 9 8 17 5" />
+              <path d="M40 12c6 6 13 12 10 21" />
+              <path d="M18 46c4 1 8-1 11-4" />
+            </svg>
+          </div>
+          <div class="points-display">
+            <span id="pointsCounter">0</span> PTS.
+          </div>
+        </footer>
+      </section>
+
+      <!-- VISTA PLACEHOLDER para otras secciones del menú -->
+      <section id="view-placeholder" class="view-section main-content" aria-label="Sección en desarrollo">
+        <div class="card placeholder-card">
+          <span class="badge">Echo-Huella Perú</span>
+          <h2 id="placeholderTitle">Sección</h2>
+          <p id="placeholderDesc">Esta sección estará disponible próximamente. Puedes explorar <strong>Progreso y metas</strong>, el <strong>Mapa Interactivo</strong> o tus <strong>Resultados anteriores</strong> en el menú lateral.</p>
+          <div class="placeholder-actions">
+            <button type="button" class="btn-replay" data-goto="progreso">Ir a Progreso y metas</button>
+            <button type="button" class="record-select" data-goto="mapa">Ir al Mapa Interactivo</button>
+            <button type="button" class="record-select" data-goto="resultados">Ver Resultados anteriores</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+  <script src="script.js"></script>
+</body>
+</html>
